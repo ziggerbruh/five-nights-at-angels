@@ -661,7 +661,7 @@ function noiseBurst(duration=.16,frequency=500,volume=.055){
 function alarmSound(){noiseBurst(.12,1100,.035);beep(680,.28,'sawtooth');setTimeout(()=>beep(480,.28,'sawtooth'),300);setTimeout(()=>beep(680,.28,'sawtooth'),600)}
 function knockSound(){[0,175,370].forEach(t=>setTimeout(()=>{noiseBurst(.18,190,.19);beep(65,.16,'triangle')},t))}
 function spawnBuckley(){buckleyActive=true;buckleyCountdown=Math.max(12,(night===2&&!customMode?38:28)/Math.max(.5,danger(3)));$('notice').textContent='⚠ BUCKLEY APPEARED! CHECK CAMERAS!';buckleyCam=[0,2,3][Math.floor(Math.random()*3)];buckleyX=25+Math.random()*20;buckleyY=20+Math.random()*12;beep(510,.15,'triangle')}
-function findBuckley(){if(!running||!buckleyActive||!cams||ventMode||utilityMode!=='cams'||cameraOffline===buckleyCam||cam!==buckleyCam)return;buckleyActive=false;buckleyFound++;buckleyNext=night===2&&!customMode?45:34;beep(720,.13,'sine');setTimeout(()=>beep(980,.2,'sine'),160);$('notice').textContent='BUCKLEY FOUND! W RIZZ!';render()}
+function findBuckley(){if(!running||!buckleyActive||!cams||ventMode||utilityMode!=='cams'||cameraOffline===buckleyCam||cam!==buckleyCam)return;if(online82&&!online82Host){window.dispatchEvent(new CustomEvent('fnaa82-activity',{detail:{type:'buckley104',cam}}));return;}buckleyActive=false;buckleyFound++;buckleyNext=night===2&&!customMode?45:34;beep(720,.13,'sine');setTimeout(()=>beep(980,.2,'sine'),160);$('notice').textContent='BUCKLEY FOUND! W RIZZ!';render()}
 const SAVE_KEY='fiveNightsAtAngels_v7_progress';
 function saveProgress(){if(activeSave&&!customMode&&!secretMode){activeSave.night=night;activeSave.unlocked=unlocked;persistSaveSystem()} 
   try{localStorage.setItem(SAVE_KEY,JSON.stringify({unlocked,night,completedFive:unlocked>=6,version:8}));return true}
@@ -1306,9 +1306,10 @@ function banishGolden(){if(!goldenActive)return;goldenActive=false;goldenNext=18
 let eleanorVisible=false,eleanorTimer=0,eleanorNext=0,eleanorTases=0,blackoutSeconds=0;
 function beginBlackout(){
  if(blackout)return;
+ if(online82&&!online82Host&&!online82Applying)return;
  blackout=true;blackoutSeconds=0;power=0;left=right=cams=refilling=false;joelSealed=[false,false];maskOn=false;
  generatorHeld=false;stopFlashlight();cancelRepairLoad();
- beep(75,.5,'sawtooth');$('notice').textContent='⚠ POWER OUT — SOMETHING IS COMING!';render();
+ beep(75,.5,'sawtooth');$('notice').textContent='⚠ POWER OUT — SOMETHING IS COMING!';render();if(online82Host)window.dispatchEvent(new Event('fnaa104-state-now'));
 }
 function eleanorTick(dt){
  if(!enabled(9)||blackout)return;
@@ -1326,6 +1327,7 @@ function eleanorTick(dt){
 }
 function taserEleanor(){
  if(!running||blackout||!cams||utilityMode!=='generator'||repairLoading)return;
+ if(online82&&!online82Host){if(taserRecharge<=0)window.dispatchEvent(new CustomEvent('fnaa82-activity',{detail:{type:'taser104',target:'generator'}}));return;}
  if(!fireTaser())return;
  if(eleanorVisible){
   eleanorVisible=false;eleanorTases++;
@@ -1350,7 +1352,7 @@ let joelSealed=[false,false],joelActive=false,joelSide=0,joelClock=0,joelHold=0,
 function resetJoel(){joelSealed=[false,false];joelActive=false;joelSide=0;joelClock=0;joelHold=0;joelNext=18+Math.random()*12}
 function toggleJoelVent(side){
  if(!running||blackout)return;
- if(!joelSealed[side]){power=Math.max(0,power-5);if(power<=0){blackout=true;blackoutSeconds=0;cams=false;}}
+ if(!joelSealed[side]&&(!online82||online82Host)){power=Math.max(0,power-5);if(power<=0){beginBlackout();return;}}
  joelSealed[side]=!joelSealed[side];
  beep(joelSealed[side]?175:320,.14,'triangle');
  renderJoel();
@@ -1769,7 +1771,7 @@ function fireTaser(){
  if(power<=0)beginBlackout();
  return true;
 }
-function taserZiggy(){if(!running||!cams||!ventMode||blackout||!fireTaser())return;if(harrisonTase90()){$('ventAlert').textContent='⚡ HARRISON TASERED! FLASHLIGHT SAFE!';beep(960,.2,'sawtooth');render();return;}if(bossActive&&bossRoute==='vent'&&vent===bossVentIndex){bossActive=false;bossNext=bossDelay();ziggyHits++;$('ventAlert').textContent='⚡ BBNOLARP TASERED!';beep(1050,.2,'sawtooth');render();return;}if(ziggyActive&&vent===ziggyVent){ziggyActive=false;ziggyHits++;ziggyNext=23+Math.random()*10;beep(1150,.18,'sawtooth');setTimeout(()=>beep(480,.25,'sawtooth'),180);$('ventAlert').textContent='⚡ ZIGGY TASERED! +999 AURA!'}else{beep(140,.15,'triangle');$('ventAlert').textContent='MISSED! CHECK ANOTHER VENT!'}}
+function taserZiggy(){if(!running||!cams||!ventMode||blackout)return;if(online82&&!online82Host){if(taserRecharge<=0)window.dispatchEvent(new CustomEvent('fnaa82-activity',{detail:{type:'taser104',target:'vent',vent}}));return;}if(!fireTaser())return;if(harrisonTase90()){$('ventAlert').textContent='⚡ HARRISON TASERED! FLASHLIGHT SAFE!';beep(960,.2,'sawtooth');render();return;}if(bossActive&&bossRoute==='vent'&&vent===bossVentIndex){bossActive=false;bossNext=bossDelay();ziggyHits++;$('ventAlert').textContent='⚡ BBNOLARP TASERED!';beep(1050,.2,'sawtooth');render();return;}if(ziggyActive&&vent===ziggyVent){ziggyActive=false;ziggyHits++;ziggyNext=23+Math.random()*10;beep(1150,.18,'sawtooth');setTimeout(()=>beep(480,.25,'sawtooth'),180);$('ventAlert').textContent='⚡ ZIGGY TASERED! +999 AURA!'}else{beep(140,.15,'triangle');$('ventAlert').textContent='MISSED! CHECK ANOTHER VENT!'}}
 
 // Update 23: two achievable, persistent-per-night objectives, flashlight, generator and repair minigame.
 let utilityMode='cams',flashOffice=false,flashCam=false,generatorHeld=false;
@@ -2659,36 +2661,87 @@ let online82=false, online82Host=false, online82Applying=false;
 let online82RemoteFlash=null;
 window.fnaa82Role=(active,host)=>{online82=!!active;online82Host=!!host;online82RemoteFlash=null};
 window.fnaa82Running=()=>running;
-window.fnaa82Snapshot=()=>({elapsed,hour,power,slurpy,babyNoise,babyNoiseDanger,pos,side,kidPos,blackout,puppetAttack,puppetClock,alexActive,alexDanger,goldenActive,ziggyActive,ziggyVent,ziggyCountdown,eleanorVisible,eleanorTimer,mynorActive,mynorTime,joelActive,joelSide,joelClock,ratFlipperActive,ratFlipperSide,ratFlipperTime,buckleyActive,buckleyCountdown,goonCharge,goonAI,goonRest,bossActive,bossRoute,bossVentIndex,cameraOffline,mar:marMinions.map(m=>({x:m.x,y:m.y,lit:m.lit,needed:m.needed})),update84:window.fnaa84Snapshot(),at:Date.now()});
+// Update 104: Firebase rejects Infinity and NaN, including inside nested AI timers.
+function fnaa104Wire(value){return JSON.parse(JSON.stringify(value,(_k,v)=>typeof v==='number'&&!Number.isFinite(v)?(v===Infinity?1e12:v===-Infinity?-1e12:0):v));}
+window.fnaa82Snapshot=()=>fnaa104Wire({elapsed,hour,power,slurpy,babyNoise,babyNoiseDanger,pos,side,kidPos,blackout,blackoutSeconds,puppetAttack,puppetClock,alexActive,alexDanger,goldenActive,ziggyActive,ziggyVent,ziggyCountdown,eleanorVisible,eleanorTimer,mynorActive,mynorTime,joelActive,joelSide,joelClock,ratFlipperActive,ratFlipperSide,ratFlipperTime,buckleyActive,buckleyCountdown,buckleyCam,buckleyX,buckleyY,goonCharge,goonAI,goonRest,bossActive,bossRoute,bossVentIndex,bossBlackout,cameraOffline,shadowVisible,shadowCam,shadowVentIndex,harrisonActive90,harrisonVent90,harrisonProgress90,harrisonLockUntil90,taserRecharge,left,right,joelSealed,mar:marMinions.map(m=>({x:m.x,y:m.y,lit:m.lit,needed:m.needed})),update84:window.fnaa84Snapshot(),at:Date.now()});
 window.fnaa82ApplySnapshot=v=>{
- if(!online82||online82Host||!v)return;
- // Shared meters are authoritative even while the guest UI finishes loading.
- if(Number.isFinite(Number(v.power)))power=Math.max(0,Math.min(100,Number(v.power)));
- if(Number.isFinite(Number(v.slurpy)))slurpy=Math.max(0,Math.min(100,Number(v.slurpy)));
- const powerText=document.getElementById('power'),powerFill=document.getElementById('powerfill'),slurpyText=document.getElementById('slurpyHud'),slurpyFill=document.getElementById('slurpyFill');
- if(powerText)powerText.textContent=Math.ceil(power);
- if(powerFill)powerFill.style.width=power+'%';
- if(slurpyText)slurpyText.textContent=Math.ceil(slurpy);
- if(slurpyFill)slurpyFill.style.width=slurpy+'%';
- if(!running)return;
+ if(!online82||online82Host||!v||!running)return;
  online82Applying=true;
- for(const k of ['elapsed','hour','power','slurpy','babyNoise','babyNoiseDanger','pos','side','kidPos','blackout','puppetAttack','puppetClock','alexActive','alexDanger','goldenActive','ziggyActive','ziggyVent','ziggyCountdown','eleanorVisible','eleanorTimer','mynorActive','mynorTime','joelActive','joelSide','joelClock','ratFlipperActive','ratFlipperSide','ratFlipperTime','buckleyActive','buckleyCountdown','goonCharge','goonAI','goonRest','bossActive','bossRoute','bossVentIndex','cameraOffline']){
-  if(Object.prototype.hasOwnProperty.call(v,k)){if(k==='power'||k==='slurpy')continue;try{eval(k+' = v[k]')}catch(e){}}
- }
- if(Array.isArray(v.mar)){
-  const holder=$('marMinions');holder.replaceChildren();marMinions=[];
-  for(const m of v.mar){const node=document.createElement('div');node.className='littleMar';node.style.left=m.x+'%';node.style.top=m.y+'%';const img=document.createElement('img');img.src=$('marPortrait').src;node.append(img);holder.append(node);marMinions.push({node,x:m.x,y:m.y,lit:m.lit||0,needed:m.needed||.6})}
- }
- window.fnaa84Apply(v.update84);render();online82Applying=false;
+ try{
+ const wasBlackout=blackout;
+ if(Number.isFinite(v.power))power=Math.max(0,Math.min(100,v.power));
+ if(Number.isFinite(v.slurpy))slurpy=Math.max(0,Math.min(100,v.slurpy));
+ if(Object.prototype.hasOwnProperty.call(v,'elapsed'))elapsed=v.elapsed;
+ if(Object.prototype.hasOwnProperty.call(v,'hour'))hour=v.hour;
+ if(Object.prototype.hasOwnProperty.call(v,'babyNoise'))babyNoise=v.babyNoise;
+ if(Object.prototype.hasOwnProperty.call(v,'babyNoiseDanger'))babyNoiseDanger=v.babyNoiseDanger;
+ if(Object.prototype.hasOwnProperty.call(v,'pos'))pos=v.pos;
+ if(Object.prototype.hasOwnProperty.call(v,'side'))side=v.side;
+ if(Object.prototype.hasOwnProperty.call(v,'kidPos'))kidPos=v.kidPos;
+ if(Object.prototype.hasOwnProperty.call(v,'puppetAttack'))puppetAttack=v.puppetAttack;
+ if(Object.prototype.hasOwnProperty.call(v,'puppetClock'))puppetClock=v.puppetClock;
+ if(Object.prototype.hasOwnProperty.call(v,'alexActive'))alexActive=v.alexActive;
+ if(Object.prototype.hasOwnProperty.call(v,'alexDanger'))alexDanger=v.alexDanger;
+ if(Object.prototype.hasOwnProperty.call(v,'goldenActive'))goldenActive=v.goldenActive;
+ if(Object.prototype.hasOwnProperty.call(v,'ziggyActive'))ziggyActive=v.ziggyActive;
+ if(Object.prototype.hasOwnProperty.call(v,'ziggyVent'))ziggyVent=v.ziggyVent;
+ if(Object.prototype.hasOwnProperty.call(v,'ziggyCountdown'))ziggyCountdown=v.ziggyCountdown;
+ if(Object.prototype.hasOwnProperty.call(v,'eleanorVisible'))eleanorVisible=v.eleanorVisible;
+ if(Object.prototype.hasOwnProperty.call(v,'eleanorTimer'))eleanorTimer=v.eleanorTimer;
+ if(Object.prototype.hasOwnProperty.call(v,'mynorActive'))mynorActive=v.mynorActive;
+ if(Object.prototype.hasOwnProperty.call(v,'mynorTime'))mynorTime=v.mynorTime;
+ if(Object.prototype.hasOwnProperty.call(v,'joelActive'))joelActive=v.joelActive;
+ if(Object.prototype.hasOwnProperty.call(v,'joelSide'))joelSide=v.joelSide;
+ if(Object.prototype.hasOwnProperty.call(v,'joelClock'))joelClock=v.joelClock;
+ if(Object.prototype.hasOwnProperty.call(v,'ratFlipperActive'))ratFlipperActive=v.ratFlipperActive;
+ if(Object.prototype.hasOwnProperty.call(v,'ratFlipperSide'))ratFlipperSide=v.ratFlipperSide;
+ if(Object.prototype.hasOwnProperty.call(v,'ratFlipperTime'))ratFlipperTime=v.ratFlipperTime;
+ if(Object.prototype.hasOwnProperty.call(v,'buckleyActive'))buckleyActive=v.buckleyActive;
+ if(Object.prototype.hasOwnProperty.call(v,'buckleyCountdown'))buckleyCountdown=v.buckleyCountdown;
+ if(Object.prototype.hasOwnProperty.call(v,'buckleyCam'))buckleyCam=v.buckleyCam;
+ if(Object.prototype.hasOwnProperty.call(v,'buckleyX'))buckleyX=v.buckleyX;
+ if(Object.prototype.hasOwnProperty.call(v,'buckleyY'))buckleyY=v.buckleyY;
+ if(Object.prototype.hasOwnProperty.call(v,'goonCharge'))goonCharge=v.goonCharge;
+ if(Object.prototype.hasOwnProperty.call(v,'goonAI'))goonAI=v.goonAI;
+ if(Object.prototype.hasOwnProperty.call(v,'goonRest'))goonRest=v.goonRest;
+ if(Object.prototype.hasOwnProperty.call(v,'bossActive'))bossActive=v.bossActive;
+ if(Object.prototype.hasOwnProperty.call(v,'bossRoute'))bossRoute=v.bossRoute;
+ if(Object.prototype.hasOwnProperty.call(v,'bossVentIndex'))bossVentIndex=v.bossVentIndex;
+ if(Object.prototype.hasOwnProperty.call(v,'bossBlackout'))bossBlackout=v.bossBlackout;
+ if(Object.prototype.hasOwnProperty.call(v,'cameraOffline'))cameraOffline=v.cameraOffline;
+ if(Object.prototype.hasOwnProperty.call(v,'shadowVisible'))shadowVisible=v.shadowVisible;
+ if(Object.prototype.hasOwnProperty.call(v,'shadowCam'))shadowCam=v.shadowCam;
+ if(Object.prototype.hasOwnProperty.call(v,'shadowVentIndex'))shadowVentIndex=v.shadowVentIndex;
+ if(Object.prototype.hasOwnProperty.call(v,'harrisonActive90'))harrisonActive90=v.harrisonActive90;
+ if(Object.prototype.hasOwnProperty.call(v,'harrisonVent90'))harrisonVent90=v.harrisonVent90;
+ if(Object.prototype.hasOwnProperty.call(v,'harrisonProgress90'))harrisonProgress90=v.harrisonProgress90;
+ if(Object.prototype.hasOwnProperty.call(v,'harrisonLockUntil90'))harrisonLockUntil90=v.harrisonLockUntil90;
+ if(Object.prototype.hasOwnProperty.call(v,'taserRecharge'))taserRecharge=v.taserRecharge;
+ if(v.blackout===true||power<=0){
+  if(!wasBlackout)beginBlackout();
+  blackout=true;power=0;left=right=cams=refilling=generatorHeld=maskOn=false;joelSealed=[false,false];stopFlashlight();cancelRepairLoad();
+ }else{blackout=false;if(typeof v.left==='boolean')left=v.left;if(typeof v.right==='boolean')right=v.right;if(Array.isArray(v.joelSealed))joelSealed=v.joelSealed.map(Boolean);}
+ if(Number.isFinite(v.blackoutSeconds))blackoutSeconds=v.blackoutSeconds;
+ const holder=$('marMinions');holder.replaceChildren();marMinions=[];
+ for(const m of Object.values(v.mar||{})){if(!m||!Number.isFinite(m.x)||!Number.isFinite(m.y))continue;const node=document.createElement('div');node.className='littleMar';node.style.left=m.x+'%';node.style.top=m.y+'%';const img=document.createElement('img');img.src=$('marPortrait').src;node.append(img);holder.append(node);marMinions.push({node,x:m.x,y:m.y,lit:m.lit||0,needed:m.needed||.6});}
+ window.fnaa84Apply(v.update84);render();
+ }finally{online82Applying=false;}
 };
+window.fnaa104Wire=fnaa104Wire;
 window.fnaa82RemoteAction=a=>{
- if(!online82||!online82Host||!running||!a)return;
+ if(!online82||!online82Host||!running||!a||blackout)return;
  window.fnaa84RemoteAction(a);
  if(a.type==='flash'&&a.on){online82RemoteFlash={x:a.x,y:a.y,until:Date.now()+950};}
  if(a.type==='flash'&&!a.on)online82RemoteFlash=null;if(a.type==='yuyoFlash100')yuyoRemoteFlashUntil100=Date.now()+720;
  if(a.type==='generator84')remoteGenerator84Until=a.on?Date.now()+1500:0;
  if(a.type==='slurpy'&&a.on){slurpy=Math.min(100,slurpy+6);if(slurpy>0){puppetAttack=false;puppetClock=0;}}
- if(a.type==='taser'&&ziggyActive&&a.vent===ziggyVent){ziggyActive=false;ziggyHits++;ziggyNext=23+Math.random()*10}
+ if(a.type==='taser104'&&fireTaser()&&!blackout){
+  if(a.target==='generator'&&eleanorVisible){eleanorVisible=false;eleanorTases++;eleanorNext=(44+Math.random()*26)/Math.max(.4,danger(9));}
+  if(a.target==='vent'){if(harrisonActive90&&a.vent===harrisonVent90){harrisonActive90=false;harrisonProgress90=0;harrisonNext90=26+Math.random()*18;}else if(bossActive&&bossRoute==='vent'&&a.vent===bossVentIndex){bossActive=false;bossNext=bossDelay();}else if(ziggyActive&&a.vent===ziggyVent){ziggyActive=false;ziggyHits++;ziggyNext=23+Math.random()*10;}}
+  render();window.dispatchEvent(new Event('fnaa104-state-now'));
+ }
+ if(a.type==='buckley104'&&buckleyActive&&a.cam===buckleyCam){buckleyActive=false;buckleyFound++;buckleyNext=night===2&&!customMode?45:34;}
+ if(a.type==='mask'&&a.on&&goldenActive)banishGolden();
  if(a.type==='mask'&&a.on&&alexActive){alexActive=false;alexNext=18+Math.random()*16;alexDanger=0}
  if(a.type==='mar'&&Number.isInteger(a.index)&&marMinions[a.index]){marMinions[a.index].node.remove();marMinions.splice(a.index,1);marCleared++}
 };
@@ -2701,11 +2754,12 @@ setInterval(()=>{if(online82&&!online82Host&&running&&refilling&&cams&&cam===1&&
 window.addEventListener('pointermove',e=>{if(!online82||!running||flashlightPointer===null)return;const r=$('game').getBoundingClientRect();window._fnaa82Flash=!!(flashOffice||flashCam);flashPointerX=e.clientX;flashPointerY=e.clientY;},{passive:true});
 setInterval(()=>{if(online82&&!online82Host&&running&&flashOffice&&rear84&&!cams)window.dispatchEvent(new CustomEvent('fnaa82-activity',{detail:{type:'yuyoFlash100'}}))},250);
 window.addEventListener('pointerup',()=>{if(online82)window.dispatchEvent(new CustomEvent('fnaa82-activity',{detail:{type:'flash',on:false}}))});
-document.addEventListener('click',e=>{if(!online82||!running)return;const id=e.target.closest('button')?.id;if(['normalTab','craigTab','camToggle','camButton','taserbtn','refill','maskbtn'].includes(id)||id?.startsWith('cam'))setTimeout(()=>window.dispatchEvent(new CustomEvent('fnaa82-activity',{detail:{type:id==='taserbtn'?'taser':id==='refill'?'slurpy':id==='maskbtn'?'mask':'view',on:true,vent,cam:cams?(utilityMode==='craig'?'CRAIG SHOP':ventMode?'VENT '+(vent+1):'CAM '+(cam+1)):'OFFICE'}})),50)},true);
+document.addEventListener('click',e=>{if(!online82||!running)return;const id=e.target.closest('button')?.id;if(['normalTab','craigTab','camToggle','camButton','refill','maskbtn'].includes(id)||id?.startsWith('cam'))setTimeout(()=>window.dispatchEvent(new CustomEvent('fnaa82-activity',{detail:{type:id==='taserbtn'?'taser':id==='refill'?'slurpy':id==='maskbtn'?'mask':'view',on:true,vent,cam:cams?(utilityMode==='craig'?'CRAIG SHOP':ventMode?'VENT '+(vent+1):'CAM '+(cam+1)):'OFFICE'}})),50)},true);
 // Update 81: multiplayer shared physical controls; cameras stay local to each phone.
 window.fnaaSharedControls = () => ({left:!!left,right:!!right,ventLeft:!!joelSealed[0],ventRight:!!joelSealed[1]});
 window.fnaaApplySharedControls = function(v){
- if(!running||!v)return;
+ if(!running||!v||blackout)return;
+ if(online82Host){const cost=5*(Number(v.ventLeft===true&&!joelSealed[0])+Number(v.ventRight===true&&!joelSealed[1]));power=Math.max(0,power-cost);if(power<=0){beginBlackout();return;}}
  if(typeof v.left==='boolean')left=v.left;
  if(typeof v.right==='boolean')right=v.right;
  if(typeof v.ventLeft==='boolean')joelSealed[0]=v.ventLeft;
@@ -2872,17 +2926,21 @@ let countTimer=null, sharedControlsUnsub=null, sharedControlsRoom=null, lastCont
 let co82=[], co82Ticker=null, co82Host=false, co82Session='', co82Seq=0, co82LastLoss='';
 let coop87Night=1, coop87Outcome='', coop87Spectators={};
 function stop82(){spectator88=false;spectator88Draw();co82.forEach(f=>f());co82=[];if(co82Ticker)clearInterval(co82Ticker);co82Ticker=null;co82Session='';co82Host=false;window.fnaa82Role?.(false,false);document.getElementById('fnaa82hud')?.remove();document.getElementById('fnaa82retry')?.remove();document.getElementById('fnaa102return')?.remove()}
-function send82(path,value){if(!room||!db||!co82Session)return;set(ref(db,'rooms/'+room+'/'+path),value).catch(e=>console.warn('Co-op sync:',e.message))}
+let fnaa104SyncError='',fnaa104LastState=0;
+function syncError104(e){fnaa104SyncError=e?.message||String(e);console.warn('Co-op sync:',fnaa104SyncError);show82HUD().textContent='Co-op sync error: '+fnaa104SyncError;}
+function send82(path,value){if(!room||!db||!co82Session)return;try{set(ref(db,'rooms/'+room+'/'+path),window.fnaa104Wire(value)).then(()=>{if(path==='coop82/state'){fnaa104SyncError='';show82HUD().textContent='Co-op · sharing live game';}}).catch(syncError104)}catch(e){syncError104(e)}}
+function publish104(){if(co82Host&&window.fnaa82Running?.())send82('coop82/state',{session:co82Session,data:window.fnaa82Snapshot()});}
+window.addEventListener('fnaa104-state-now',publish104);
 function show82HUD(){let el=document.getElementById('fnaa82hud');if(!el){el=document.createElement('div');el.id='fnaa82hud';el.style.cssText='position:absolute;top:40px;right:8px;z-index:18;background:#050c17dd;color:#aaf4ff;border:1px solid #5ab8cf;padding:5px 8px;font:11px monospace;pointer-events:none;max-width:48vw';document.getElementById('game').append(el)}return el}
 function begin82(code,launchId){
- stop82();co82Session=String(launchId);co82Host=false;coop87Outcome='';co82LastLoss='';
+ stop82();co82Session=String(launchId);co82Host=false;coop87Outcome='';co82LastLoss='';fnaa104SyncError='';fnaa104LastState=0;window._fnaa82Seen={};window.fnaa82Role?.(true,false);
  get(ref(db,'rooms/'+code+'/host')).then(s=>{
   if(room!==code||co82Session!==String(launchId))return;
   co82Host=s.val()===uid;window.fnaa82Role?.(true,co82Host);
   const base='rooms/'+code+'/coop82';
-  if(!co82Host)co82.push(onValue(ref(db,base+'/state'),snap=>{if(room!==code||!snap.exists())return;const v=snap.val();if(v.session===co82Session)window.fnaa82ApplySnapshot?.(v.data)}));
-  else co82.push(onValue(ref(db,base+'/actions'),snap=>{const v=snap.val()||{};for(const [id,a] of Object.entries(v)){if(id!==uid&&a.session===co82Session&&a.seq!==co82Seq){if(!window._fnaa82Seen)window._fnaa82Seen={};if(window._fnaa82Seen[id]!==a.seq){window._fnaa82Seen[id]=a.seq;window.fnaa82RemoteAction?.(a)}}}}));
-  co82.push(onValue(ref(db,base+'/players'),snap=>{const players=snap.val()||{};spectator88Players=players;if(spectator88)spectator88Draw();window.fnaa84PlayerList?.(players,uid);const names=Object.entries(players).filter(([id,p])=>p&&p.session===co82Session).map(([id,p])=>escapeHTML(p.name||'Player')+': '+escapeHTML(p.view||'OFFICE')+(p.flash?' 🔦':'')).join(' | ');show82HUD().textContent=names||'Co-op connected';}));
+  if(!co82Host)co82.push(onValue(ref(db,base+'/state'),snap=>{if(room!==code||!snap.exists())return;const v=snap.val();if(v.session===co82Session&&v.data){try{window.fnaa82ApplySnapshot?.(v.data);fnaa104LastState=Date.now();fnaa104SyncError='';show82HUD().textContent='Co-op · live game synced';}catch(e){syncError104(e)}}},syncError104));
+  else co82.push(onValue(ref(db,base+'/actions'),snap=>{const v=snap.val()||{};for(const [id,a] of Object.entries(v)){if(id!==uid&&a.session===co82Session){if(!window._fnaa82Seen)window._fnaa82Seen={};if(window._fnaa82Seen[id]!==a.seq){window._fnaa82Seen[id]=a.seq;window.fnaa82RemoteAction?.(a)}}}}));
+  co82.push(onValue(ref(db,base+'/players'),snap=>{const players=snap.val()||{};spectator88Players=players;if(spectator88)spectator88Draw();window.fnaa84PlayerList?.(players,uid);const names=Object.entries(players).filter(([id,p])=>p&&p.session===co82Session).map(([id,p])=>escapeHTML(p.name||'Player')+': '+escapeHTML(p.view||'OFFICE')+(p.flash?' 🔦':'')).join(' | ');if(!fnaa104SyncError)show82HUD().textContent=names||'Co-op connected';}));
    // Update 102: the outcome is shared once, then the host reopens the SAME room.
    co82.push(onValue(ref(db,base+'/outcome'),snap=>{
      const v=snap.val();if(!v||v.session!==co82Session||!['win','lose'].includes(v.kind))return;
@@ -2894,10 +2952,11 @@ function begin82(code,launchId){
    }));
   co82Ticker=setInterval(()=>{
    if(room!==code||!window.fnaa82Running?.())return;
-   if(co82Host)send82('coop82/state',{session:co82Session,data:window.fnaa82Snapshot?.()});
+   if(co82Host)publish104();else if(!fnaa104SyncError&&Date.now()-fnaa104LastState>3500)show82HUD().textContent='Waiting for host game state…';
    const pdata={name:profile?.name||'Player',session:co82Session,spectator:spectator88,view:window._fnaa82View||'OFFICE',flash:!spectator88&&!!window._fnaa82Flash,...(window.fnaa84PlayerData?.()||{})};const pj=JSON.stringify(pdata);if(pj!==window._fnaa84LastPData||Date.now()-(window._fnaa84LastPAt||0)>1200){window._fnaa84LastPData=pj;window._fnaa84LastPAt=Date.now();send82('coop82/players/'+uid,pdata)}
-  },650);
- });
+  },250);
+  if(co82Host)publish104();
+ }).catch(syncError104);
 }
 
 // UPDATE 88: local spectator UI, synchronized with the per-player presence records.
@@ -3018,7 +3077,7 @@ function view(html,title='ONLINE MULTIPLAYER'){content.innerHTML=html;$75('on75t
 function open(){panel.hidden=false; if(!uid){view('<p>Connecting to Firebase…</p>');connect()}else home()}
 function close(){endArrival83();panel.hidden=true}
 $75('online75Open').addEventListener('click',open);$75('on76LeaderboardMenu').addEventListener('click',()=>{panel.hidden=false;if(!uid){view('<p>Connecting to Firebase…</p>','LEADERBOARDS');connect().then(()=>showLeaderboard()).catch(()=>{});}else showLeaderboard()});
-$75('updates75Open').addEventListener('click',()=>{panel.hidden=false;view('<div class="on75card"><h3>UPDATE 103 — THE CAT & SUNFLOWER COLLECTION</h3><p><strong>4 BRAND NEW CHARACTER SKINS IN KALEB’S SHOP</strong></p><p>🐱 CARBOY KALEB — 6,900 Angel Bucks</p><p>🐈 CATGIRL ZIGGY — 99,999 Angel Bucks</p><p>🌻 SUNFLOWER WYATT — 2,000 Angel Bucks</p><p>👅 FREAKY MYNOR — 5,000 Angel Bucks</p><p>✓ Each skin uses its own embedded image; no separate GitHub photo uploads</p><p>✓ Buy in the Characters shop and equip from Inventory</p><p>✓ Mynor’s new skin appears during his office attack, too</p><p>✓ All Update 102 multiplayer, shop, and save-system features retained</p><hr><h3>UPDATE 102 — RETURN TO LOBBY</h3><p><strong>NEW MULTIPLAYER ROUND FLOW</strong></p><p>✓ Removed broken Retry and next-night auto-retry</p><p>✓ Every player clicks RETURN TO LOBBY after a night ends</p><p>✓ Same room code and player roster retained between rounds</p><p>✓ Everyone readies up again for the next night or a retry</p><p>✓ Classic nights advance after a win; failed nights retry the same number</p><p>✓ Fixed Firebase permissions for repeat rounds and fresh countdowns</p><p>✓ ZIGGY DANCE added to Kaleb’s Characters shop for just 50 Angel Bucks</p><hr><h3>UPDATE 101 — THE CURSED SKIN COLLECTION</h3><p><strong>THE CURSED SKINS HAVE ARRIVED</strong></p><p>✓ Chicken Yuyo — 50,000 Angel Bucks</p><p>✓ SpongeJoel — 2,500 Angel Bucks</p><p>✓ SECRET Admin Ziggy — developer gifts only, never sold in the shop</p><p>✓ SO CUTE — secret achievement for receiving Admin Ziggy from the creator</p><p>✓ New skins work with inventory and Creator Gift Center</p><hr><p><strong>MILESTONE 100 — UPDATE 100 — YUYO’S WINDOW INVASION</strong></p><p>✓ Yuyo begins on Night 1; flashlight him for 2 seconds at the back window</p><p>✓ Yuyo blocks Eric and Slow Bama from overlapping his visit</p><p>✓ Yuyo Custom Night AI, Multiplayer AI, Extras, mastery and Golden Yuyo reward</p><p>✓ Jumpscare Gallery adds Yuyo, Slow Bama, and Harrison with encounter-locked replays</p><p>✓ Chip Angel skin in Kaleb’s Shop: 2,000 Angel Bucks, also giftable</p><p>✓ Existing Update 97 skins, co-op and gift system preserved</p><p>✓ New Eh Koe skins: Midnight Mode, Side Eye, Screaming, Mischief</p><p>✓ New Wyatt Dog Creature skin</p><p>✓ New Harrison skins: Cat (500), Trapped (2,000), Watermelon (5,000)</p><p>✓ Kaleb shop sorts skins cheapest to most expensive within each category</p><p>✓ Creator gift catalog includes shop, exclusive, and golden mastery skins</p><p>✓ Retry ready-up handling improved with Firebase error reporting</p><p>✓ Username spaces fix retained</p><p class="on75muted">Creator gifts require the matching Update 97 Firebase rules. Multiplayer still needs live multi-phone testing.</p></div>','UPDATE LOG')});
+$75('updates75Open').addEventListener('click',()=>{panel.hidden=false;view('<div class="on75card"><h3>UPDATE 104 — MULTIPLAYER SYNCHRONIZATION</h3><p>✓ Firebase-safe host snapshots with shared animatronic positions, power and Slurpy</p><p>✓ Shared blackout, clock, and power usage from guest taser and vent controls</p><p>✓ Guest Buckley and taser actions reach the host; faster state refresh and visible sync errors</p><p>✓ Existing skins, save data and Return to Lobby retained</p><hr><h3>UPDATE 103 — THE CAT & SUNFLOWER COLLECTION</h3><p><strong>4 BRAND NEW CHARACTER SKINS IN KALEB’S SHOP</strong></p><p>🐱 CARBOY KALEB — 6,900 Angel Bucks</p><p>🐈 CATGIRL ZIGGY — 99,999 Angel Bucks</p><p>🌻 SUNFLOWER WYATT — 2,000 Angel Bucks</p><p>👅 FREAKY MYNOR — 5,000 Angel Bucks</p><p>✓ Each skin uses its own embedded image; no separate GitHub photo uploads</p><p>✓ Buy in the Characters shop and equip from Inventory</p><p>✓ Mynor’s new skin appears during his office attack, too</p><p>✓ All Update 102 multiplayer, shop, and save-system features retained</p><hr><h3>UPDATE 102 — RETURN TO LOBBY</h3><p><strong>NEW MULTIPLAYER ROUND FLOW</strong></p><p>✓ Removed broken Retry and next-night auto-retry</p><p>✓ Every player clicks RETURN TO LOBBY after a night ends</p><p>✓ Same room code and player roster retained between rounds</p><p>✓ Everyone readies up again for the next night or a retry</p><p>✓ Classic nights advance after a win; failed nights retry the same number</p><p>✓ Fixed Firebase permissions for repeat rounds and fresh countdowns</p><p>✓ ZIGGY DANCE added to Kaleb’s Characters shop for just 50 Angel Bucks</p><hr><h3>UPDATE 101 — THE CURSED SKIN COLLECTION</h3><p><strong>THE CURSED SKINS HAVE ARRIVED</strong></p><p>✓ Chicken Yuyo — 50,000 Angel Bucks</p><p>✓ SpongeJoel — 2,500 Angel Bucks</p><p>✓ SECRET Admin Ziggy — developer gifts only, never sold in the shop</p><p>✓ SO CUTE — secret achievement for receiving Admin Ziggy from the creator</p><p>✓ New skins work with inventory and Creator Gift Center</p><hr><p><strong>MILESTONE 100 — UPDATE 100 — YUYO’S WINDOW INVASION</strong></p><p>✓ Yuyo begins on Night 1; flashlight him for 2 seconds at the back window</p><p>✓ Yuyo blocks Eric and Slow Bama from overlapping his visit</p><p>✓ Yuyo Custom Night AI, Multiplayer AI, Extras, mastery and Golden Yuyo reward</p><p>✓ Jumpscare Gallery adds Yuyo, Slow Bama, and Harrison with encounter-locked replays</p><p>✓ Chip Angel skin in Kaleb’s Shop: 2,000 Angel Bucks, also giftable</p><p>✓ Existing Update 97 skins, co-op and gift system preserved</p><p>✓ New Eh Koe skins: Midnight Mode, Side Eye, Screaming, Mischief</p><p>✓ New Wyatt Dog Creature skin</p><p>✓ New Harrison skins: Cat (500), Trapped (2,000), Watermelon (5,000)</p><p>✓ Kaleb shop sorts skins cheapest to most expensive within each category</p><p>✓ Creator gift catalog includes shop, exclusive, and golden mastery skins</p><p>✓ Retry ready-up handling improved with Firebase error reporting</p><p>✓ Username spaces fix retained</p><p class="on75muted">Creator gifts require the matching Update 97 Firebase rules. Multiplayer still needs live multi-phone testing.</p></div>','UPDATE LOG')});
 $75('on75close').addEventListener('click',close);
 async function connect(){if(connecting)return;connecting=true;try{const app=initializeApp(cfg);auth=getAuth(app);db=getDatabase(app);await signInAnonymously(auth);uid=auth.currentUser?.uid;if(!uid)throw Error('Could not sign in');if(uid===GIFT_BABY_ZIGGY_UID)window.fnaaGiftBabyZiggy84?.();try{gift86Watch();gift86Presence()}catch(giftError){console.warn('Optional gift setup:',giftError)}const snap=await get(ref(db,'profiles/'+uid));profile=snap.exists()?snap.val():null;home()}catch(e){view('<p>Connection failed. Check internet and Firebase configuration.</p><button id="on75retry">RETRY</button>');$75('on75retry').onclick=()=>{connecting=false;connect()};msg(e.message)}finally{connecting=false}}
 function gift86EnsureButton(){
